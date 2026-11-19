@@ -798,58 +798,36 @@ public class GameService {
     /**
      * Увеличивает счётчик запусков игры на 1.
      *
-     * @param game игра, для которой увеличивается счётчик. Не должна быть null.
-     *
-     * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
-     */
-    @Transactional
-    public void incrementGameTotalLaunches(Game game) {
-        game.setTotalLaunches(game.getTotalLaunches() + 1);
-        gameRepository.save(game);
-    }
-
-    /**
-     * Увеличивает счётчик запусков игры на 1 по её идентификатору.
+     * <p>
+     * Увеличение выполняется одним запросом {@code UPDATE ... SET x = x + 1} в БД,
+     * поэтому одновременные запуски не теряются (в отличие от схемы
+     * «прочитать значение → прибавить → сохранить»).
+     * Учёт «один запуск на браузерную сессию» — в контроллере.
+     * </p>
      *
      * @param gameId идентификатор игры. Не должен быть null.
      *
-     * @throws RuntimeException                            если игра с указанным id
-     *                                                     не найдена
      * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
      */
     @Transactional
     public void incrementGameTotalLaunches(Integer gameId) {
-        var game = getGameById(gameId);
-        game.setTotalLaunches(game.getTotalLaunches() + 1);
-        gameRepository.save(game);
+        gameRepository.incrementTotalLaunches(gameId);
     }
 
     /**
      * Увеличивает счётчик просмотров игры на 1.
      *
-     * @param game игра, для которой увеличивается счётчик. Не должна быть null.
-     *
-     * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
-     */
-    @Transactional
-    public void incrementGameTotalViews(Game game) {
-        game.setTotalViews(game.getTotalViews() + 1);
-        gameRepository.save(game);
-    }
-
-    /**
-     * Увеличивает счётчик просмотров игры на 1 по её идентификатору.
+     * <p>
+     * Как и для запусков, увеличение выполняется атомарно в БД.
+     * Учёт «один просмотр на браузерную сессию» — в контроллере.
+     * </p>
      *
      * @param gameId идентификатор игры. Не должен быть null.
      *
-     * @throws RuntimeException                            если игра с указанным id
-     *                                                     не найдена
      * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
      */
     @Transactional
     public void incrementGameTotalViews(Integer gameId) {
-        var game = getGameById(gameId);
-        game.setTotalViews(game.getTotalViews() + 1);
-        gameRepository.save(game);
+        gameRepository.incrementTotalViews(gameId);
     }
 }

@@ -6,6 +6,7 @@ import ru.vlsu.myng.entities.User;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
@@ -317,4 +318,26 @@ public interface GameRepository extends JpaRepository<Game, Integer> {
         ORDER BY g.totalLaunches DESC
         """)
         List<Game> findTopGamesByLaunches(Pageable pageable);
+
+    /**
+     * Атомарно увеличивает счётчик просмотров игры на 1.
+     *
+     * @param id идентификатор игры.
+     *
+     * @return количество изменённых строк (0, если игры нет).
+     */
+    @Modifying
+    @Query("UPDATE Game g SET g.totalViews = g.totalViews + 1 WHERE g.id = :id")
+    int incrementTotalViews(@Param("id") Integer id);
+
+    /**
+     * Атомарно увеличивает счётчик запусков игры на 1.
+     *
+     * @param id идентификатор игры.
+     *
+     * @return количество изменённых строк (0, если игры нет).
+     */
+    @Modifying
+    @Query("UPDATE Game g SET g.totalLaunches = g.totalLaunches + 1 WHERE g.id = :id")
+    int incrementTotalLaunches(@Param("id") Integer id);
 }

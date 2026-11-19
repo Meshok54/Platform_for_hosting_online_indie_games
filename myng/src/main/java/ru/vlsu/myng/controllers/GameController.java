@@ -20,6 +20,8 @@ import ru.vlsu.myng.entities.User;
 
 import java.io.IOException;
 import java.security.Principal;
+import jakarta.servlet.http.HttpSession;
+import ru.vlsu.myng.utils.SessionCounters;
 import java.util.List;
 import java.util.Map;
 
@@ -37,7 +39,7 @@ public class GameController {
     private final GithubService githubService;
 
     @GetMapping("/{id}")
-    public String getGamePage(@PathVariable Integer id, Model model, Principal principal) {
+    public String getGamePage(@PathVariable Integer id, Model model, Principal principal, HttpSession session) {
         try {
             GamePageDTO game = gameService.getGamePageData(id);
             model.addAttribute("game", game);
@@ -69,7 +71,8 @@ public class GameController {
                 return "redirect:/";
             }
 
-            if (isPublished) {
+            // обновление страницы не накручивает просмотры: один просмотр на браузерную сессию
+            if (isPublished && SessionCounters.markFirstTime(session, SessionCounters.VIEWED_GAMES, id)) {
                 gameService.incrementGameTotalViews(id);
             }
 
