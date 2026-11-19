@@ -25,6 +25,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -162,6 +163,30 @@ class GithubServiceTest {
         } finally {
             ReflectionTestUtils.setField(target, "maxUnpackedSize", originalLimit);
         }
+    }
+
+    @Test
+    void validateCommitExists_ShouldReturnFullSha_ForShortHash() {
+        GithubService target =
+                AopTestUtils.getUltimateTargetObject(githubService);
+
+        ReflectionTestUtils.setField(
+                target,
+                "webClient",
+                WebClient.builder().baseUrl(wireMockServer.baseUrl()).build()
+        );
+
+        String fullSha = "a1b2c3d" + "4".repeat(33);
+
+        wireMockServer.stubFor(get(urlEqualTo("/repos/my-owner/my-repo/commits/a1b2c3d"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"sha\": \"" + fullSha + "\"}")));
+
+        String resolved = githubService.validateCommitExists("https://github.com/my-owner/my-repo", "a1b2c3d");
+
+        assertEquals(fullSha, resolved);
     }
 
     /**

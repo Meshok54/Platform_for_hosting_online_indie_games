@@ -196,12 +196,12 @@ public class GameVersionService {
 
         checkIsDeveloper(game, currentUser);
 
-        githubService.validateCommitExists(game.getRepo(), dto.getCommitHash());
-        githubService.validateFilesExistInCommit(game.getRepo(), dto.getCommitHash(), dto.getFiles());
+        String commitSha = githubService.validateCommitExists(game.getRepo(), dto.getCommitHash());
+        githubService.validateFilesExistInCommit(game.getRepo(), commitSha, dto.getFiles());
 
         GameVersion version = new GameVersion();
         version.setGame(game);
-        version.setCommitHash(dto.getCommitHash());
+        version.setCommitHash(commitSha);
         version.setName(dto.getGameVerName());
         version.setCreatedAt(Instant.now());
         version.setFiles(dto.getFiles());

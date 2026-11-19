@@ -18,8 +18,8 @@ public class PublishGameVersionRequest {
 
     @NotBlank(message = "Хэш коммита обязателен")
     @Pattern(
-            regexp = "^[a-fA-F0-9]{7}$",
-            message = "Хэш должен быть 7-значным HEX"
+            regexp = "^[a-fA-F0-9]{7,40}$",
+            message = "Хэш коммита — от 7 до 40 символов 0-9 и a-f (можно вставить полный хэш с GitHub)"
     )
     private String commitHash;
 

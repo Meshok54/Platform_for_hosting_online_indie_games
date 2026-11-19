@@ -105,10 +105,8 @@ class GameServiceTest extends BaseIntegrationTest {
         doNothing().when(githubService)
                 .validateRepoExists(anyString());
 
-        doNothing().when(githubService)
-                .validateCommitExists(
-                        anyString(),
-                        anyString());
+        when(githubService.validateCommitExists(anyString(), anyString()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
 
         doNothing().when(githubService)
                 .validateFilesExistInCommit(

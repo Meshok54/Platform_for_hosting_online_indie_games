@@ -717,7 +717,7 @@ public class GameService {
      * <ul>
      * <li>repoLink — URL формата https://github.com/[username]/[repo];</li>
      * <li>gameVer — строка версии формата v[число].[число]...;</li>
-     * <li>commitHash — 7-значный хеш коммита;</li>
+     * <li>commitHash — хеш коммита, сокращённый или полный (сохраняется полный);</li>
      * <li>title — от 3 до 100 символов;</li>
      * <li>description — от 10 до 2000 символов;</li>
      * <li>mainPic — изображение размером не более 32 МБ;</li>
@@ -740,8 +740,8 @@ public class GameService {
         }
 
         githubService.validateRepoExists(repoLink);
-        githubService.validateCommitExists(repoLink, dto.getCommitHash());
-        githubService.validateFilesExistInCommit(repoLink, dto.getCommitHash(), dto.getFiles());
+        String commitSha = githubService.validateCommitExists(repoLink, dto.getCommitHash());
+        githubService.validateFilesExistInCommit(repoLink, commitSha, dto.getFiles());
 
         Game game = new Game();
 
@@ -776,7 +776,7 @@ public class GameService {
 
         GameVersion version = new GameVersion();
         version.setGame(game);
-        version.setCommitHash(dto.getCommitHash());
+        version.setCommitHash(commitSha);
         version.setName(dto.getGameVer());
         version.setCreatedAt(game.getFirstReleaseDate());
         version.setFiles(dto.getFiles());

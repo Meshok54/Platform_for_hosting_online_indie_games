@@ -164,16 +164,22 @@ public class GithubService {
     }
 
     /**
-     * Проверяет существование коммита в указанном репозитории.
+     * Проверяет существование коммита в указанном репозитории
+     * и возвращает его полный хеш.
      *
      * <p>
      * Выполняет GET-запрос к GitHub API для получения информации о коммите
-     * по его хешу. Если коммит не найден (404), выбрасывается исключение.
+     * по его хешу. Хеш может быть как сокращённым (от 7 символов), так и полным
+     * (40 символов): GitHub в любом случае возвращает полный хеш, и дальше
+     * используется именно он, чтобы один и тот же коммит не сохранялся
+     * под разными записями.
      * </p>
      *
      * @param repoUrl    URL репозитория в формате https://github.com/owner/repo.
      *                   Не должен быть null или пустым.
-     * @param commitHash хеш коммита. Не должен быть null или пустым.
+     * @param commitHash хеш коммита (сокращённый или полный). Не должен быть null или пустым.
+     *
+     * @return полный (40-символьный) хеш коммита.
      *
      * @throws GithubException с полем "commitHash" если:
      *         <ul>
@@ -183,11 +189,11 @@ public class GithubService {
      *           <li>GitHub недоступен.</li>
      *         </ul>
      */
-    public void validateCommitExists(String repoUrl, String commitHash) {
+    public String validateCommitExists(String repoUrl, String commitHash) {
         String[] path = extractPath(repoUrl).split("/");
 
         try {
-            webClient.get()
+            JsonNode commit = webClient.get()
                     .uri("/repos/{owner}/{repo}/commits/{commit}",
                             path[0],
                             path[1],
@@ -210,8 +216,14 @@ public class GithubService {
                             ))
                     )
 
-                    .toBodilessEntity()
+                    .bodyToMono(JsonNode.class)
                     .block();
+
+            if (commit == null || commit.get("sha") == null) {
+                throw new GithubException("commitHash", "Ошибка при проверке коммита");
+            }
+
+            return commit.get("sha").asText();
 
         } catch (GithubException e) {
             throw e;

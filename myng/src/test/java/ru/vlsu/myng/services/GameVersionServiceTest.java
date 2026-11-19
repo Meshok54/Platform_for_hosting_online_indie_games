@@ -3,6 +3,7 @@ package ru.vlsu.myng.services;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -137,7 +138,13 @@ class GameVersionServiceTest {
         dto.setGameVerName("v1.0");
         dto.setChangelog("Initial release");
 
+        String fullSha = "abc123" + "0".repeat(34);
+
         when(gameService.getGameById(10)).thenReturn(game);
+
+        // GitHub по сокращённому хэшу возвращает полный
+        when(githubService.validateCommitExists(game.getRepo(), "abc123"))
+                .thenReturn(fullSha);
 
         when(gameVersionRepository.save(any(GameVersion.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -147,16 +154,15 @@ class GameVersionServiceTest {
 
         gameVersionService.publishGameVersion(dto, developer);
 
-        verify(githubService).validateCommitExists(
-                game.getRepo(),
-                "abc123"
-        );
-
         verify(githubService).validateFilesExistInCommit(
                 game.getRepo(),
-                "abc123",
+                fullSha,
                 "index.html"
         );
+
+        ArgumentCaptor<GameVersion> saved = ArgumentCaptor.forClass(GameVersion.class);
+        verify(gameVersionRepository).save(saved.capture());
+        assertEquals(fullSha, saved.getValue().getCommitHash(), "В БД сохраняется полный хэш коммита");
 
         verify(gameVersionRepository).save(any(GameVersion.class));
 
