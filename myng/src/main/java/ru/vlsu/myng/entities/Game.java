@@ -14,7 +14,7 @@ import java.util.*;
 @NoArgsConstructor
 @ToString
 @Entity
-@Table(name = "game", uniqueConstraints = @UniqueConstraint(columnNames = "repo"))
+@Table(name = "game")
 public class Game {
 
     @Id
@@ -27,7 +27,8 @@ public class Game {
     @Column(columnDefinition = "TEXT")
     private String descr;
 
-    @Column(nullable = false, unique = true)
+    // не уникален: из одного репозитория можно опубликовать несколько игр
+    @Column(nullable = false)
     private String repo;
 
     @Enumerated(EnumType.STRING)

@@ -33,19 +33,6 @@ import java.util.Set;
  */
 public interface GameRepository extends JpaRepository<Game, Integer> {
 
-        /**
-         * Поиск игры по уникальному репозиторию.
-         *
-         * @param repo URL или имя репозитория. Не должен быть null или пустым.
-         *
-         * @return Optional с игрой.
-         *         Optional.empty() если игра с указанным репозиторием не найдена.
-         *
-         * @throws IllegalArgumentException                    если repo равен null или
-         *                                                     пустая строка
-         * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
-         */
-        Optional<Game> findByRepo(String repo);
 
         /**
          * Возвращает список всех игр, созданных указанным разработчиком.
@@ -73,18 +60,6 @@ public interface GameRepository extends JpaRepository<Game, Integer> {
          */
         List<Game> findByGenre(Game.Genre genre);
 
-        /**
-         * Проверяет существование игры по уникальному репозиторию.
-         *
-         * @param repo URL или имя репозитория. Не должен быть null или пустым.
-         *
-         * @return true если игра с указанным репозиторием существует, иначе false
-         *
-         * @throws IllegalArgumentException                    если repo равен null или
-         *                                                     пустая строка
-         * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
-         */
-        boolean existsByRepo(String repo);
 
         /**
          * Возвращает список всех игр для отображения в каталоге.

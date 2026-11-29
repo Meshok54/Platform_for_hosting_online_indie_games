@@ -27,6 +27,7 @@ import java.util.zip.ZipOutputStream;
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -187,6 +188,91 @@ class GithubServiceTest {
         String resolved = githubService.validateCommitExists("https://github.com/my-owner/my-repo", "a1b2c3d");
 
         assertEquals(fullSha, resolved);
+    }
+
+    @Test
+    void preview_IsDownloadedOnce_ThenMovedToPublishedFiles() throws Exception {
+        GithubService target =
+                AopTestUtils.getUltimateTargetObject(githubService);
+
+        ReflectionTestUtils.setField(target, "storagePath", tempStorageDir.toString());
+        ReflectionTestUtils.setField(
+                target,
+                "webClient",
+                WebClient.builder().baseUrl(wireMockServer.baseUrl()).build()
+        );
+
+        Game game = new Game();
+        game.setId(9);
+        game.setRepo("https://github.com/my-owner/my-repo");
+
+        GameVersion version = new GameVersion();
+        version.setId(21);
+        version.setCommitHash("preview1");
+        version.setGame(game);
+        version.setFiles("index.html, Route/Route.html");
+
+        wireMockServer.stubFor(get(urlEqualTo("/repos/my-owner/my-repo/zipball/preview1"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/zip")
+                        .withBody(Files.readAllBytes(Path.of("src/test/resources/test-repo.zip")))));
+
+        // модератор запускает предпросмотр дважды — скачивание одно
+        String key = githubService.downloadPreview(version);
+        assertEquals(key, githubService.downloadPreview(version));
+        wireMockServer.verify(1, getRequestedFor(urlEqualTo("/repos/my-owner/my-repo/zipball/preview1")));
+
+        Path previewDir = tempStorageDir.resolve("preview").resolve(key);
+        assertTrue(Files.exists(previewDir.resolve("index.html")), "Файлы предпросмотра должны быть скачаны");
+        assertTrue(key.startsWith("21-") && key.length() > 20, "Ключ предпросмотра должен быть неугадываемым");
+
+        // одобрение: файлы переносятся из предпросмотра, повторного скачивания нет
+        githubService.downloadGameVersion(version);
+        wireMockServer.verify(1, getRequestedFor(urlEqualTo("/repos/my-owner/my-repo/zipball/preview1")));
+
+        Path publishedDir = tempStorageDir.resolve("gamefiles").resolve("game_9").resolve("ver_21");
+        assertTrue(Files.exists(publishedDir.resolve("index.html")), "Файлы должны оказаться в опубликованных");
+        assertTrue(Files.exists(publishedDir.resolve("Route").resolve("Route.html")));
+        assertFalse(Files.exists(previewDir), "Папка предпросмотра должна быть удалена");
+    }
+
+    @Test
+    void deletePreview_RemovesPreviewFiles() throws Exception {
+        GithubService target =
+                AopTestUtils.getUltimateTargetObject(githubService);
+        ReflectionTestUtils.setField(target, "storagePath", tempStorageDir.toString());
+
+        Game game = new Game();
+        game.setId(9);
+        GameVersion version = new GameVersion();
+        version.setId(22);
+        version.setGame(game);
+
+        Path previewDir = tempStorageDir.resolve("preview").resolve(githubService.previewKey(version));
+        Files.createDirectories(previewDir);
+        Files.writeString(previewDir.resolve("index.html"), "<html></html>");
+
+        // папка того же id с другим ключом (например, с прошлого запуска приложения)
+        Path stale = tempStorageDir.resolve("preview").resolve("22-oldkey");
+        Files.createDirectories(stale);
+
+        githubService.deletePreview(version);
+
+        assertFalse(Files.exists(previewDir));
+        assertFalse(Files.exists(stale));
+    }
+
+    @Test
+    void previewKey_DiffersBetweenVersions() {
+        GameVersion first = new GameVersion();
+        first.setId(1);
+        GameVersion second = new GameVersion();
+        second.setId(2);
+
+        assertNotEquals(
+                githubService.previewKey(first).substring(2),
+                githubService.previewKey(second).substring(2));
     }
 
     /**

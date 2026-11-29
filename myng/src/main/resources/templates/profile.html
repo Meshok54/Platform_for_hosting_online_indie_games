@@ -337,7 +337,7 @@
 
                 <!-- Tags -->
                 <div>
-            <textarea name="tags" placeholder="Теги"
+            <textarea name="tags" placeholder="Теги через запятую, например: #puzzle, #pixel-art"
                       class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder-gray-400 resize-none"></textarea>
                     <div class="error-message text-red-500 text-sm mt-1 hidden" data-error-for="tags"></div>
                 </div>
@@ -662,6 +662,11 @@
                 const template = document.getElementById(templateId);
                 const clone = template.content.cloneNode(true);
                 modalContent.appendChild(clone);
+
+                // поле тегов (если есть в форме) заменяется на ввод с подсказками
+                if (window.MyngTagInput) {
+                  MyngTagInput.attach(modalContent);
+                }
 
                 modalOverlay.classList.remove("hidden");
                 modalOverlay.classList.add("flex");

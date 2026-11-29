@@ -8,6 +8,7 @@ import ru.vlsu.myng.entities.*;
 import ru.vlsu.myng.repositories.ModerationVerdictRepository;
 import ru.vlsu.myng.repositories.NotificationRepository;
 import ru.vlsu.myng.repositories.UserRepository;
+import ru.vlsu.myng.utils.NotFoundException;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -76,6 +77,27 @@ public class ModerationVerdictService {
      *
      * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
      */
+    /**
+     * Возвращает версию игры, которая ждёт решения модератора, — для предпросмотра.
+     *
+     * @param moderationVerdictId идентификатор вердикта модерации.
+     *
+     * @return версия игры на модерации.
+     *
+     * @throws NotFoundException если вердикта нет, он относится не к версии игры
+     *                           или по нему уже принято решение
+     */
+    public GameVersion getPendingGameVersion(Integer moderationVerdictId) {
+        ModerationVerdict verdict = moderationVerdictRepository.findById(moderationVerdictId)
+                .orElseThrow(() -> new NotFoundException("Заявка на модерацию не найдена"));
+
+        if (verdict.getGameVersion() == null || verdict.getApproved() != null) {
+            throw new NotFoundException("Версия игры не ждёт модерации");
+        }
+
+        return verdict.getGameVersion();
+    }
+
     public Optional<ModerationVerdict> findByDevApplication(DevApplication app) {
         return moderationVerdictRepository.findByDevApplication(app);
     }
@@ -227,6 +249,8 @@ public class ModerationVerdictService {
 
         var gameVersion = verdict.getGameVersion();
         if (gameVersion != null) {
+            // отклонённая версия не будет опубликована — файлы предпросмотра больше не нужны
+            githubService.deletePreview(gameVersion);
             recipient = gameVersion.getGame().getDeveloper();
             gameName = gameVersion.getGame().getName();
             notificationText = String.format(

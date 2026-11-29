@@ -162,6 +162,31 @@ public interface GameVersionRepository extends JpaRepository<GameVersion, Intege
     List<GameVersion> findLatestApproved(Pageable pageable);
 
     /**
+     * Проверяет, есть ли уже игра из этого репозитория с той же точкой входа.
+     * Отклонённые модератором версии не учитываются — такую игру можно опубликовать заново.
+     *
+     * @param repo          ссылка на репозиторий в едином виде (https://github.com/owner/repo).
+     * @param entryPoint    точка входа (путь к HTML-файлу внутри репозитория).
+     * @param excludeGameId игра, версии которой не учитываются (при публикации новой
+     *                      версии своей же игры). Может быть null.
+     *
+     * @return true, если такая опубликованная или ожидающая модерации версия существует.
+     */
+    @Query("""
+        SELECT COUNT(gv) > 0
+        FROM GameVersion gv
+        LEFT JOIN gv.moderationVerdict mv
+        WHERE gv.game.repo = :repo
+        AND gv.entryPoint = :entryPoint
+        AND (:excludeGameId IS NULL OR gv.game.id <> :excludeGameId)
+        AND (mv IS NULL OR mv.approved IS NULL OR mv.approved = true)
+        """)
+    boolean existsActiveVersion(
+            @Param("repo") String repo,
+            @Param("entryPoint") String entryPoint,
+            @Param("excludeGameId") Integer excludeGameId);
+
+    /**
      * Проверяет, есть ли у игры хотя бы одна версия, одобренная модератором.
      * Только такие игры считаются опубликованными и видны игрокам.
      *

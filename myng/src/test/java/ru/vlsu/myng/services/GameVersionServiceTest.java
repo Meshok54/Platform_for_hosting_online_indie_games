@@ -9,6 +9,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import ru.vlsu.myng.entities.User;
+import ru.vlsu.myng.utils.GithubException;
 import ru.vlsu.myng.utils.NotFoundException;
 import org.springframework.test.util.ReflectionTestUtils;
 import ru.vlsu.myng.dto.PublishGameVersionRequest;
@@ -347,5 +348,53 @@ class GameVersionServiceTest {
         GameVersion rejected = versionWithVerdict(false);
         when(gameVersionRepository.findById(15)).thenReturn(Optional.of(rejected));
         assertThrows(NotFoundException.class, () -> gameVersionService.getApprovedGameVersion(15));
+    }
+
+    // ==========================================
+    // Несколько игр из одного репозитория
+    // ==========================================
+
+    @Test
+    void normalizeEntryPoint_RemovesLeadingDotSlash() {
+        assertEquals("game/index.html", GameVersionService.normalizeEntryPoint("./game/index.html"));
+        assertEquals("game/index.html", GameVersionService.normalizeEntryPoint("/game/index.html"));
+        assertEquals("index.html", GameVersionService.normalizeEntryPoint(" index.html "));
+    }
+
+    @Test
+    void publishGameVersion_ShouldReject_WhenAnotherGameUsesSameEntryPoint() {
+        User developer = new User();
+        developer.setId(1);
+
+        Game game = new Game();
+        game.setId(10);
+        game.setRepo("https://github.com/test/many-games");
+        game.setDeveloper(developer);
+
+        PublishGameVersionRequest dto = new PublishGameVersionRequest();
+        dto.setGameId(10);
+        dto.setCommitHash("abc1234");
+        dto.setEntryPoint("./snake/index.html");
+
+        when(gameService.getGameById(10)).thenReturn(game);
+        when(gameVersionRepository.existsActiveVersion(game.getRepo(), "snake/index.html", 10))
+                .thenReturn(true);
+
+        GithubException ex = assertThrows(GithubException.class,
+                () -> gameVersionService.publishGameVersion(dto, developer));
+
+        assertEquals("entryPoint", ex.getField());
+        verifyNoInteractions(githubService);
+        verify(gameVersionRepository, never()).save(any());
+    }
+
+    @Test
+    void resolvePreviewEntryPoint_PointsToPreviewFolderOnGamesOrigin() {
+        GameVersion version = new GameVersion();
+        version.setEntryPoint("index.html");
+
+        assertEquals(
+                "http://127.0.0.1:8082/static/preview/14-abc/index.html",
+                gameVersionService.resolvePreviewEntryPoint(version, "14-abc"));
     }
 }

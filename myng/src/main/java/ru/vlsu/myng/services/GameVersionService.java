@@ -14,6 +14,7 @@ import ru.vlsu.myng.entities.User;
 import ru.vlsu.myng.repositories.GameRepository;
 import ru.vlsu.myng.repositories.GameVersionRepository;
 import ru.vlsu.myng.repositories.ModerationVerdictRepository;
+import ru.vlsu.myng.utils.GithubException;
 import ru.vlsu.myng.utils.NotFoundException;
 
 import java.io.File;
@@ -103,6 +104,31 @@ public class GameVersionService {
     }
 
     /**
+     * Приводит точку входа к единому виду: без ведущих {@code ./} и {@code /}.
+     * Нужно, чтобы {@code ./game/index.html} и {@code game/index.html}
+     * считались одной и той же точкой входа.
+     *
+     * @param entryPoint путь к HTML-файлу внутри репозитория.
+     *
+     * @return нормализованный путь.
+     */
+    public static String normalizeEntryPoint(String entryPoint) {
+        if (entryPoint == null) {
+            return null;
+        }
+
+        return entryPoint.trim().replaceFirst("^(\\./|/)+", "");
+    }
+
+    /**
+     * Сообщение об ошибке, когда игра с такой точкой входа в репозитории уже есть.
+     */
+    public static String duplicateEntryPointMessage(String entryPoint) {
+        return "Игра из этого репозитория с точкой входа «" + entryPoint
+                + "» уже опубликована или ждёт модерации. Выберите другой HTML-файл";
+    }
+
+    /**
      * Проверяет, что пользователь — разработчик указанной игры.
      *
      * @throws AccessDeniedException если игра принадлежит другому разработчику
@@ -143,6 +169,18 @@ public class GameVersionService {
                 + "/static/gamefiles/game_" + version.getGame().getId()
                 + "/ver_" + version.getId()
                 + "/" + version.getEntryPoint();
+    }
+
+    /**
+     * URL точки входа версии, скачанной для предпросмотра модератором.
+     *
+     * @param version    версия игры на модерации.
+     * @param previewKey ключ предпросмотра из {@link GithubService#downloadPreview}.
+     *
+     * @return URL точки входа на origin игр.
+     */
+    public String resolvePreviewEntryPoint(GameVersion version, String previewKey) {
+        return gamesBaseUrl + "/static/preview/" + previewKey + "/" + version.getEntryPoint();
     }
 
     /**
@@ -196,6 +234,12 @@ public class GameVersionService {
 
         checkIsDeveloper(game, currentUser);
 
+        // та же точка входа в том же репозитории уже занята другой игрой
+        String entryPoint = normalizeEntryPoint(dto.getEntryPoint());
+        if (gameVersionRepository.existsActiveVersion(game.getRepo(), entryPoint, game.getId())) {
+            throw new GithubException("entryPoint", duplicateEntryPointMessage(entryPoint));
+        }
+
         String commitSha = githubService.validateCommitExists(game.getRepo(), dto.getCommitHash());
         githubService.validateFilesExistInCommit(game.getRepo(), commitSha, dto.getFiles());
 
@@ -206,7 +250,7 @@ public class GameVersionService {
         version.setCreatedAt(Instant.now());
         version.setFiles(dto.getFiles());
         version.setChangelog(dto.getChangelog());
-        version.setEntryPoint(dto.getEntryPoint());
+        version.setEntryPoint(entryPoint);
 
         gameVersionRepository.save(version);
 
@@ -287,6 +331,8 @@ public class GameVersionService {
                 throw new RuntimeException("Не удалось удалить файлы версии с сервера: " + e.getMessage());
             }
         }
+
+        githubService.deletePreview(version);
 
         if (version.getModerationVerdict() != null) {
             moderationVerdictRepository.delete(version.getModerationVerdict());

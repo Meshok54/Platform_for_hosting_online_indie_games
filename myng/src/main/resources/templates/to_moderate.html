@@ -329,7 +329,16 @@
 
                 <!-- EXTRA -->
                 <td class="px-6 py-4">
-                  <div th:if="${item.type == 'GAME_VERSION'}">
+                  <div th:if="${item.type == 'GAME_VERSION'}" class="flex flex-col gap-1">
+                    <!-- игра скачивается и открывается в песочнице на отдельном origin -->
+                    <a
+                      th:href="@{/to-moderate/preview/{id}(id=${item.moderationVerdictId})}"
+                      target="_blank"
+                      class="text-blue-600 text-xs font-semibold"
+                    >
+                      <i class="fas fa-play"></i>
+                      Запустить игру
+                    </a>
                     <a
                       th:href="${item.repoUrl + '/tree/' + item.commitHash}"
                       target="_blank"

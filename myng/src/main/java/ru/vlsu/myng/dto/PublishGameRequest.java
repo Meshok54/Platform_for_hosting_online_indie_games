@@ -5,7 +5,6 @@ import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
 import ru.vlsu.myng.utils.FileNotEmpty;
 import ru.vlsu.myng.utils.MaxFileSize;
-import ru.vlsu.myng.utils.UniqueRepo;
 
 @Data
 public class PublishGameRequest {
@@ -26,7 +25,6 @@ public class PublishGameRequest {
             regexp = "^https?://(www\\.)?github\\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+/?$",
             message = "Ссылка должна быть в формате https://github.com/user/repo"
     )
-    //@UniqueRepo
     private String repoLink;
 
     @NotBlank(message = "Хэш коммита обязателен")

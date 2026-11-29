@@ -85,21 +85,6 @@ public class GameService {
         return gameRepository.findByDeveloper(developer);
     }
 
-    /**
-     * Находит игру по уникальной ссылке на репозиторий.
-     *
-     * @param repo URL GitHub-репозитория. Не должен быть null или пустым.
-     *
-     * @return игра с указанным репозиторием.
-     *
-     * @throws IllegalArgumentException                    если игра с указанным
-     *                                                     репозиторием не найдена
-     * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
-     */
-    public Game getGameByRepo(String repo) {
-        return gameRepository.findByRepo(repo)
-                .orElseThrow(() -> new IllegalArgumentException("Game not found"));
-    }
 
     /**
      * Возвращает список игр указанного жанра.
@@ -115,18 +100,6 @@ public class GameService {
         return gameRepository.findByGenre(genre);
     }
 
-    /**
-     * Проверяет, существует ли игра с указанным репозиторием.
-     *
-     * @param repo URL GitHub-репозитория. Не должен быть null или пустым.
-     *
-     * @return true если игра с таким репозиторием уже зарегистрирована.
-     *
-     * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
-     */
-    public boolean repoExists(String repo) {
-        return gameRepository.existsByRepo(repo);
-    }
 
     /**
      * Сохраняет или обновляет игру в базе данных.
@@ -735,8 +708,11 @@ public class GameService {
     public void publishGame(PublishGameRequest dto) {
         String repoLink = GithubService.normalizeRepoUrl(dto.getRepoLink());
 
-        if (gameRepository.existsByRepo(repoLink)) {
-            throw new GithubException("repoLink", "Игра с таким репозиторием уже существует");
+        // из одного репозитория можно опубликовать несколько игр (разные точки входа),
+        // запрещён только полный дубликат: тот же репозиторий и та же точка входа
+        String entryPoint = GameVersionService.normalizeEntryPoint(dto.getEntryPoint());
+        if (gameVersionRepository.existsActiveVersion(repoLink, entryPoint, null)) {
+            throw new GithubException("entryPoint", GameVersionService.duplicateEntryPointMessage(entryPoint));
         }
 
         githubService.validateRepoExists(repoLink);
@@ -780,7 +756,7 @@ public class GameService {
         version.setName(dto.getGameVer());
         version.setCreatedAt(game.getFirstReleaseDate());
         version.setFiles(dto.getFiles());
-        version.setEntryPoint(dto.getEntryPoint());
+        version.setEntryPoint(entryPoint);
 
         gameVersionRepository.save(version);
 

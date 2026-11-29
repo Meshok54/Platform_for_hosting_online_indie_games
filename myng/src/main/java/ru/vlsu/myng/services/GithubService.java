@@ -17,11 +17,15 @@ import ru.vlsu.myng.entities.GameVersion;
 import ru.vlsu.myng.utils.GameDownloadException;
 import ru.vlsu.myng.utils.GithubException;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.security.GeneralSecurityException;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
@@ -71,6 +75,12 @@ public class GithubService {
 
     @Value("${app.games.max-entries:5000}")
     private int maxZipEntries;
+
+    // Ключ для неугадываемых адресов предпросмотра (см. previewKey).
+    // Если не задан, генерируется при запуске: старые ссылки предпросмотра
+    // после перезапуска перестают работать, и версия просто скачивается заново
+    @Value("${app.games.preview-secret:#{T(java.util.UUID).randomUUID().toString()}}")
+    private String previewSecret;
 
     /**
      * Создаёт экземпляр сервиса с настроенным {@link WebClient}.
@@ -452,6 +462,12 @@ public class GithubService {
      * об игре и версии для взаимодействия с API платформы.
      * </p>
      *
+     * <p>
+     * Если модератор уже скачивал эту версию для предпросмотра
+     * ({@link #downloadPreview}), файлы не скачиваются повторно,
+     * а переносятся из папки предпросмотра.
+     * </p>
+     *
      * @param version версия игры, для которой загружаются файлы.
      *                Не должна быть null.
      *
@@ -459,14 +475,113 @@ public class GithubService {
      *         или извлечении файлов
      */
     public void downloadGameVersion(GameVersion version) {
+        Path targetDir = buildTargetPath(version);
+        Path previewDir = buildPreviewPath(version);
+
+        if (Files.isDirectory(previewDir)) {
+            try {
+                deleteDirectoryQuietly(targetDir);
+                Files.createDirectories(targetDir.getParent());
+                Files.move(previewDir, targetDir);
+                log.info("Файлы предпросмотра версии игры {} перенесены в {}", version.getId(), targetDir);
+                deletePreview(version);
+                return;
+            } catch (IOException e) {
+                // перенести не получилось — скачаем заново
+                log.warn("Не удалось перенести предпросмотр версии игры {}", version.getId(), e);
+            }
+        }
+
+        downloadInto(version, targetDir);
+        deletePreview(version);
+    }
+
+    /**
+     * Скачивает версию игры для проверки модератором, до одобрения.
+     *
+     * <p>
+     * Файлы кладутся в {@code {storagePath}/preview/{previewKey}/} и раздаются
+     * с того же отдельного origin, что и опубликованные игры, — в той же песочнице.
+     * Если версия уже скачана для предпросмотра, повторно она не скачивается.
+     * </p>
+     *
+     * @param version версия игры на модерации. Не должна быть null.
+     *
+     * @return ключ предпросмотра — имя папки и часть адреса игры.
+     *
+     * @throws GameDownloadException если не удалось скачать или распаковать файлы
+     */
+    public String downloadPreview(GameVersion version) {
+        Path previewDir = buildPreviewPath(version);
+
+        if (!Files.isDirectory(previewDir)) {
+            downloadInto(version, previewDir);
+        }
+
+        return previewKey(version);
+    }
+
+    /**
+     * Удаляет файлы предпросмотра версии (после одобрения, отклонения или удаления версии),
+     * в том числе оставшиеся с прошлых запусков приложения с другим ключом.
+     *
+     * @param version версия игры. Не должна быть null.
+     */
+    public void deletePreview(GameVersion version) {
+        Path previewRoot = Paths.get(storagePath, "preview");
+        if (!Files.isDirectory(previewRoot)) {
+            return;
+        }
+
+        String prefix = version.getId() + "-";
+        try (Stream<Path> dirs = Files.list(previewRoot)) {
+            dirs.filter(dir -> dir.getFileName().toString().startsWith(prefix))
+                    .forEach(this::deleteDirectoryQuietly);
+        } catch (IOException e) {
+            log.warn("Не удалось удалить предпросмотр версии игры {}", version.getId(), e);
+        }
+    }
+
+    /**
+     * Неугадываемый ключ предпросмотра: {@code {versionId}-{подпись}}.
+     *
+     * <p>
+     * На порту игр нет входа в аккаунт (cookie сайта туда не передаются — так задумано),
+     * поэтому доступ к неопубликованной версии ограничен тем, что адрес нельзя подобрать:
+     * подпись — это HMAC от id версии на секретном ключе {@code app.games.preview-secret}.
+     * Ссылку получает только модератор со страницы модерации.
+     * </p>
+     *
+     * @param version версия игры. Не должна быть null.
+     *
+     * @return ключ предпросмотра.
+     */
+    public String previewKey(GameVersion version) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(previewSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] signature = mac.doFinal(String.valueOf(version.getId()).getBytes(StandardCharsets.UTF_8));
+
+            return version.getId() + "-" + HexFormat.of().formatHex(signature, 0, 16);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Не удалось сформировать ключ предпросмотра", e);
+        }
+    }
+
+    private Path buildPreviewPath(GameVersion version) {
+        return Paths.get(storagePath, "preview", previewKey(version));
+    }
+
+    /**
+     * Скачивает архив версии из GitHub и распаковывает нужные файлы в targetDir.
+     */
+    private void downloadInto(GameVersion version, Path targetDir) {
         String repoUrl = version.getGame().getRepo();
         String commit = version.getCommitHash();
 
         String[] path = extractPath(repoUrl).split("/");
         String owner = path[0];
         String repo = path[1];
-
-        Path targetDir = buildTargetPath(version);
 
         log.info("Скачивание версии игры {} в {}", version.getId(), targetDir);
 

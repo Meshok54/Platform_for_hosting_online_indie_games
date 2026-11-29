@@ -88,6 +88,8 @@ class SecurityRulesTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/mod-item/reviews/1"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/to-moderate/preview/1"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
