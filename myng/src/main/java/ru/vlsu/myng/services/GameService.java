@@ -16,6 +16,7 @@ import ru.vlsu.myng.dto.CatalogGameDTO;
 import ru.vlsu.myng.dto.GameEditRequestDTO;
 import ru.vlsu.myng.dto.GameFilterDTO;
 import ru.vlsu.myng.dto.GamePageDTO;
+import ru.vlsu.myng.dto.PublicGameDTO;
 import ru.vlsu.myng.utils.GithubException;
 import ru.vlsu.myng.utils.ImageType;
 import ru.vlsu.myng.utils.NotFoundException;
@@ -414,6 +415,7 @@ public class GameService {
                 filter.getGenre(),
                 filter.getTags(),
                 filter.getMinRating(),
+                filter.getDeveloperId(),
                 sortedPageable);
 
         page.getContent().forEach(dto -> {
@@ -462,6 +464,9 @@ public class GameService {
                 JpaSort.unsafe(
                         Sort.Direction.ASC,
                         "g.averageRating");
+
+            case "popular_by_views" ->
+                JpaSort.unsafe(Sort.Direction.DESC, "g.totalViews", "g.id");
 
             case "popular" ->
                 JpaSort.unsafe(
@@ -556,6 +561,15 @@ public class GameService {
         }
 
         return dto;
+    }
+
+    @Transactional(readOnly = true)
+    public PublicGameDTO getPublicGame(Integer id) {
+        GamePageDTO game = getGamePageData(id);
+        if (game.getVersions().isEmpty()) {
+            throw new NotFoundException("Игра не найдена");
+        }
+        return PublicGameDTO.from(game);
     }
 
     /**

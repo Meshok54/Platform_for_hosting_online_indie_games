@@ -12,6 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -117,6 +118,12 @@ public class GlobalExceptionHandler {
             HttpServletRequest request,
             HttpServletResponse response) throws IOException {
 
+        if (isApiRequest(request)
+                && ex instanceof MethodArgumentTypeMismatchException mismatch) {
+            return respond(HttpStatus.BAD_REQUEST, "Некорректное значение параметра " + mismatch.getName(),
+                    request, response);
+        }
+
         // Стандартные ошибки Spring MVC (нет такого ресурса, не тот HTTP-метод,
         // не хватает параметра и т.п.) уже знают свой HTTP-статус
         if (ex instanceof ErrorResponse errorResponse) {
@@ -139,7 +146,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request,
             HttpServletResponse response) throws IOException {
 
-        if (isPageRequest(request)) {
+        if (!isApiRequest(request) && isPageRequest(request)) {
             // Spring Boot перенаправит на /error и покажет страницу ошибки
             response.sendError(status.value());
             return null;
@@ -150,6 +157,10 @@ public class GlobalExceptionHandler {
         body.put("message", message);
 
         return ResponseEntity.status(status).body(body);
+    }
+
+    private boolean isApiRequest(HttpServletRequest request) {
+        return request.getRequestURI().startsWith(request.getContextPath() + "/api/v1/");
     }
 
     /**

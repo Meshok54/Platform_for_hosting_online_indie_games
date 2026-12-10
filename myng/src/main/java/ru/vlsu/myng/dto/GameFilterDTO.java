@@ -9,6 +9,7 @@ public class GameFilterDTO {
     private String search;
     private Game.Genre genre;
     private Set<String> tags;
+    private Integer developerId;
     private Double minRating;
     private String sort;
 }

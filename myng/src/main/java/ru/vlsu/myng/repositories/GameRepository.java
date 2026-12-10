@@ -245,12 +245,14 @@ public interface GameRepository extends JpaRepository<Game, Integer> {
             WHERE t.name IN :tags
         )
     )
+    AND (:developerId IS NULL OR d.id = :developerId)
     """)
     Page<CatalogGameDTO> findCatalogGames(
             @Param("search") String search,
             @Param("genre") Game.Genre genre,
             @Param("tags") Set<String> tags,
             @Param("minRating") Double minRating,
+            @Param("developerId") Integer developerId,
             Pageable pageable
     );
 

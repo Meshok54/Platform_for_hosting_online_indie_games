@@ -127,6 +127,9 @@ public class SecurityConfig {
                                                                 "/reviews/more/**")
                                                 .permitAll()
 
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/games", "/api/v1/games/{id}")
+                                                .permitAll()
+
                                                 // Публикация и управление играми
                                                 .requestMatchers(
                                                                 "/games/publish",
