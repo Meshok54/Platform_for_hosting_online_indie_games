@@ -79,7 +79,7 @@ public class SecurityConfig {
          * Правила для основного сайта.
          */
         @Bean
-        @Order(2)
+        @Order(3)
         public SecurityFilterChain filterChain(
                         HttpSecurity http,
                         // Ключ подписи cookie «Запомнить меня». Берётся из credentials.properties;

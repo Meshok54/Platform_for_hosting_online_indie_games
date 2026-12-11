@@ -25,6 +25,10 @@
     </properties>
     
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
         <!-- Spring Boot Starter (включает автоконфигурацию, логирование и т.д.) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

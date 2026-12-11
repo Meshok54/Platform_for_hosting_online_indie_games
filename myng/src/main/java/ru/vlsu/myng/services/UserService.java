@@ -13,6 +13,7 @@ import ru.vlsu.myng.repositories.UserRepository;
 import org.springframework.web.multipart.MultipartFile;
 
 import ru.vlsu.myng.utils.ImageType;
+import ru.vlsu.myng.utils.RegistrationConflictException;
 
 import java.time.Instant;
 
@@ -81,11 +82,11 @@ public class UserService {
         validateUsername(registrationDto.getUsername());
 
         if (userRepository.existsByUsername(registrationDto.getUsername())) {
-            throw new IllegalArgumentException("Имя пользователя уже занято");
+            throw new RegistrationConflictException("Имя пользователя уже занято");
         }
 
         if (userRepository.existsByEmail(registrationDto.getEmail())) {
-            throw new IllegalArgumentException("Email уже используется");
+            throw new RegistrationConflictException("Email уже используется");
         }
 
         User user = new User();

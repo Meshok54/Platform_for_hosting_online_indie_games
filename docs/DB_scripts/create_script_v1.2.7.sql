@@ -204,6 +204,7 @@ CREATE TABLE `user` (
   `github_username` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`),
+  UNIQUE KEY `uq_user_email` (`email`),
   UNIQUE KEY `github_username` (`github_username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
