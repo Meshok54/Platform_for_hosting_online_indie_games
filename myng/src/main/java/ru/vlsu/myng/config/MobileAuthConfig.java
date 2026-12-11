@@ -27,6 +27,7 @@ public class MobileAuthConfig {
 
     public static final String ISSUER = "myng-mobile";
     public static final String AUTH_PATH = "/api/v1/auth";
+    public static final String COLLECTIONS_PATH = "/api/v1/collections";
 
     @Bean
     SecretKey mobileJwtKey(@Value("${myng.mobile.jwt.secret:}") String configuredSecret) {
@@ -61,7 +62,7 @@ public class MobileAuthConfig {
     @Order(2)
     SecurityFilterChain mobileAuthFilterChain(HttpSecurity http, MobileAuthService auth) throws Exception {
         return http
-                .securityMatcher(AUTH_PATH + "/**")
+                .securityMatcher(AUTH_PATH + "/**", COLLECTIONS_PATH, COLLECTIONS_PATH + "/**")
                 .csrf(csrf -> csrf.disable())
                 .requestCache(cache -> cache.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

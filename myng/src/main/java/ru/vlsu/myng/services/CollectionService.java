@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ru.vlsu.myng.dto.CollectionDTO;
+import ru.vlsu.myng.dto.CollectionDetails;
 import ru.vlsu.myng.entities.Collection;
 import ru.vlsu.myng.entities.Game;
 import ru.vlsu.myng.entities.User;
@@ -15,6 +16,7 @@ import ru.vlsu.myng.repositories.UserRepository;
 import ru.vlsu.myng.utils.NotFoundException;
 
 import java.util.List;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
 
@@ -132,6 +134,7 @@ public class CollectionService {
      * @throws AccessDeniedException если коллекция принадлежит другому пользователю
      * @throws org.springframework.dao.DataAccessException при ошибке доступа к БД
      */
+    @Transactional
     public void deleteCollection(Integer collectionId, User currentUser) {
         Collection collection = getOwnCollection(collectionId, currentUser);
 
@@ -163,13 +166,32 @@ public class CollectionService {
      * @throws AccessDeniedException если коллекция принадлежит другому пользователю
      */
     private Collection getOwnCollection(Integer collectionId, User currentUser) {
-        Collection collection = findById(collectionId);
-
-        if (!collection.getUser().getId().equals(currentUser.getId())) {
-            throw new AccessDeniedException("Можно изменять только свои коллекции");
-        }
-
+        Collection collection = collectionRepository.findByIdForUpdate(collectionId)
+                .orElseThrow(() -> new NotFoundException("Collection not found: " + collectionId));
+        requireOwner(collection, currentUser.getId());
         return collection;
+    }
+
+    private void requireOwner(Collection collection, Integer userId) {
+        if (!collection.getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("Доступ к чужой коллекции запрещён");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public CollectionDetails getOwnCollectionDetails(Integer id, Integer userId) {
+        Collection collection = findById(id);
+        requireOwner(collection, userId);
+        var games = collection.getGames().stream()
+                .sorted(Comparator.comparing(Game::getName, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Game::getId))
+                .map(game -> new CollectionDetails.GameItem(game.getId(), game.getName()))
+                .toList();
+        return new CollectionDetails(collection.getId(), collection.getName(), games);
+    }
+
+    public boolean existsByName(Integer userId, String name) {
+        return collectionRepository.existsByUser_IdAndName(userId, name);
     }
 
     /**

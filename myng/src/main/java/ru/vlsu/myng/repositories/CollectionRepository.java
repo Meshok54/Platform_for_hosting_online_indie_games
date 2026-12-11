@@ -2,11 +2,14 @@ package ru.vlsu.myng.repositories;
 
 import ru.vlsu.myng.entities.Collection;
 import ru.vlsu.myng.entities.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Компонент слоя доступа к данным для работы с сущностью Collection.<br>
@@ -22,6 +25,12 @@ import java.util.List;
  * Наследует стандартные CRUD-операции из JpaRepository.
  */
 public interface CollectionRepository extends JpaRepository<Collection, Integer> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Collection c WHERE c.id = :id")
+    Optional<Collection> findByIdForUpdate(@Param("id") Integer id);
+
+    boolean existsByUser_IdAndName(Integer userId, String name);
 
     /**
      * Возвращает список коллекций, принадлежащих указанному пользователю.

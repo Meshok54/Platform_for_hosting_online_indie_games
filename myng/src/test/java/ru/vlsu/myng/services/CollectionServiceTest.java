@@ -49,6 +49,7 @@ class CollectionServiceTest {
 
         game = new Game();
         game.setId(10);
+        game.setName("Nonogram");
 
         collection = new Collection();
         collection.setId(100);
@@ -107,7 +108,7 @@ class CollectionServiceTest {
     @Test
     void shouldDeleteCollection() {
 
-        when(collectionRepository.findById(100))
+        when(collectionRepository.findByIdForUpdate(100))
                 .thenReturn(Optional.of(collection));
 
         collectionService.deleteCollection(100, user);
@@ -120,7 +121,7 @@ class CollectionServiceTest {
 
         collection.setGames(new java.util.HashSet<>());
 
-        when(collectionRepository.findById(100))
+        when(collectionRepository.findByIdForUpdate(100))
                 .thenReturn(Optional.of(collection));
 
         when(gameRepository.findById(10))
@@ -138,7 +139,7 @@ class CollectionServiceTest {
 
         collection.setGames(new java.util.HashSet<>(Set.of(game)));
 
-        when(collectionRepository.findById(100))
+        when(collectionRepository.findByIdForUpdate(100))
                 .thenReturn(Optional.of(collection));
 
         when(gameRepository.findById(10))
@@ -162,6 +163,16 @@ class CollectionServiceTest {
 
         assertEquals(1, games.size());
         assertEquals(10, games.get(0).getId());
+    }
+
+    @Test
+    void shouldReadOwnedCollectionWithoutExposingEntities() {
+        when(collectionRepository.findById(100)).thenReturn(Optional.of(collection));
+
+        var details = collectionService.getOwnCollectionDetails(100, 1);
+        assertEquals("Favorites", details.name());
+        assertEquals("Nonogram", details.games().get(0).name());
+        assertThrows(AccessDeniedException.class, () -> collectionService.getOwnCollectionDetails(100, 2));
     }
 
     @Test
@@ -212,7 +223,7 @@ class CollectionServiceTest {
         User otherUser = new User();
         otherUser.setId(2);
 
-        when(collectionRepository.findById(100))
+        when(collectionRepository.findByIdForUpdate(100))
                 .thenReturn(Optional.of(collection));
 
         assertThrows(
@@ -228,7 +239,7 @@ class CollectionServiceTest {
         User otherUser = new User();
         otherUser.setId(2);
 
-        when(collectionRepository.findById(100))
+        when(collectionRepository.findByIdForUpdate(100))
                 .thenReturn(Optional.of(collection));
 
         assertThrows(
@@ -244,7 +255,7 @@ class CollectionServiceTest {
         User otherUser = new User();
         otherUser.setId(2);
 
-        when(collectionRepository.findById(100))
+        when(collectionRepository.findByIdForUpdate(100))
                 .thenReturn(Optional.of(collection));
 
         assertThrows(
@@ -258,7 +269,7 @@ class CollectionServiceTest {
 
     @Test
     void shouldRenameOwnCollection() {
-        when(collectionRepository.findById(100))
+        when(collectionRepository.findByIdForUpdate(100))
                 .thenReturn(Optional.of(collection));
 
         collectionService.renameCollection(100, "Renamed", user);
