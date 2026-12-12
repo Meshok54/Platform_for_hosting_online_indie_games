@@ -83,6 +83,8 @@ public interface ModerationVerdictRepository extends JpaRepository<ModerationVer
      */
     Optional<ModerationVerdict> findByDevApplication(DevApplication application);
 
+    boolean existsByDevApplication_UserAndApprovedIsNull(User user);
+
     /**
      * Возвращает список всех версий игр, по которым ещё не вынесено решение модерации.
      *

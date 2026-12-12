@@ -29,6 +29,7 @@ public class MobileAuthConfig {
     public static final String AUTH_PATH = "/api/v1/auth";
     public static final String COLLECTIONS_PATH = "/api/v1/collections";
     public static final String PROFILE_PATH = "/api/v1/profile";
+    public static final String DEVELOPER_APPLICATION_PATH = "/developer-application";
 
     @Bean
     SecretKey mobileJwtKey(@Value("${myng.mobile.jwt.secret:}") String configuredSecret) {
@@ -70,6 +71,7 @@ public class MobileAuthConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, AUTH_PATH + "/register", AUTH_PATH + "/login").permitAll()
+                        .requestMatchers(PROFILE_PATH + DEVELOPER_APPLICATION_PATH).hasRole("USER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(auth::authenticateToken)))
                 .build();

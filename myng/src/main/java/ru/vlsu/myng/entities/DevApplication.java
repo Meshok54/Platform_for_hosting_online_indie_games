@@ -13,7 +13,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @ToString
 @Entity
-@Table(name = "dev_application", uniqueConstraints = @UniqueConstraint(columnNames = "fk_user"))
+@Table(name = "dev_application")
 public class DevApplication {
 
     @Id
@@ -29,7 +29,7 @@ public class DevApplication {
     private String text;
 
     @ToString.Exclude
-    @OneToOne(optional = false)
+    @ManyToOne(optional = false)
     @JoinColumn(name = "fk_user")
     private User user;
 }

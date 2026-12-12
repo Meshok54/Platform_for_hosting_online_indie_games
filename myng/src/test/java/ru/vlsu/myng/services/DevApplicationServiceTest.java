@@ -11,8 +11,8 @@ import ru.vlsu.myng.entities.ModerationVerdict;
 import ru.vlsu.myng.entities.User;
 import ru.vlsu.myng.repositories.DevApplicationRepository;
 import ru.vlsu.myng.repositories.ModerationVerdictRepository;
+import ru.vlsu.myng.repositories.UserRepository;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -28,6 +28,9 @@ class DevApplicationServiceTest {
     @Mock
     private ModerationVerdictRepository verdictRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private DevApplicationService devApplicationService;
 
@@ -35,13 +38,13 @@ class DevApplicationServiceTest {
         User user = new User();
         user.setId(1);
         user.setRole(User.Role.user);
+        when(userRepository.findByIdForUpdate(user.getId())).thenReturn(Optional.of(user));
         return user;
     }
 
     @Test
     void submit_ShouldCreateApplicationAndPendingVerdict() {
         User user = player();
-        when(devApplicationRepository.findByUser(user)).thenReturn(List.of());
 
         DevApplication app = devApplicationService.submit(user, "octocat", "Хочу публиковать игры");
 
@@ -71,11 +74,7 @@ class DevApplicationServiceTest {
     @Test
     void submit_ShouldReject_WhenApplicationIsAlreadyPending() {
         User user = player();
-        DevApplication previous = new DevApplication();
-        ModerationVerdict pending = new ModerationVerdict();
-
-        when(devApplicationRepository.findByUser(user)).thenReturn(List.of(previous));
-        when(verdictRepository.findByDevApplication(previous)).thenReturn(Optional.of(pending));
+        when(verdictRepository.existsByDevApplication_UserAndApprovedIsNull(user)).thenReturn(true);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> devApplicationService.submit(user, "octocat", "текст"));
@@ -87,12 +86,7 @@ class DevApplicationServiceTest {
     @Test
     void submit_ShouldAllowNewApplication_AfterRejection() {
         User user = player();
-        DevApplication previous = new DevApplication();
-        ModerationVerdict rejected = new ModerationVerdict();
-        rejected.setApproved(false);
-
-        when(devApplicationRepository.findByUser(user)).thenReturn(List.of(previous));
-        when(verdictRepository.findByDevApplication(previous)).thenReturn(Optional.of(rejected));
+        when(verdictRepository.existsByDevApplication_UserAndApprovedIsNull(user)).thenReturn(false);
 
         devApplicationService.submit(user, "octocat", "Вторая попытка");
 

@@ -6,6 +6,8 @@ import ru.vlsu.myng.entities.ModerationVerdict;
 import ru.vlsu.myng.entities.User;
 import ru.vlsu.myng.repositories.DevApplicationRepository;
 import ru.vlsu.myng.repositories.ModerationVerdictRepository;
+import ru.vlsu.myng.repositories.UserRepository;
+import ru.vlsu.myng.utils.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +35,7 @@ import java.util.List;
 public class DevApplicationService {
     private final DevApplicationRepository repo;
     private final ModerationVerdictRepository verdictRepository;
+    private final UserRepository userRepository;
 
     /**
      * Сохраняет заявку на становление разработчиком в базе данных.
@@ -46,8 +49,6 @@ public class DevApplicationService {
      * Ограничения целостности:
      * </p>
      * <ul>
-     *   <li>один пользователь может иметь только одну активную заявку
-     *       (ограничение на уровне БД — уникальный внешний ключ);</li>
      *   <li>все поля заявки, отмеченные как обязательные,
      *       должны быть заполнены.</li>
      * </ul>
@@ -60,8 +61,7 @@ public class DevApplicationService {
      * @throws org.springframework.dao.DataIntegrityViolationException
      *         если:
      *         <ul>
-     *           <li>пользователь уже имеет заявку на рассмотрении;</li>
-     *           <li>нарушены другие ограничения целостности.</li>
+     *           <li>нарушены ограничения целостности.</li>
      *         </ul>
      * @throws org.springframework.dao.DataAccessException
      *         при ошибке доступа к базе данных
@@ -92,6 +92,10 @@ public class DevApplicationService {
         return repo.findByUser(u);
     }
 
+    public boolean hasPendingApplication(User user) {
+        return verdictRepository.existsByDevApplication_UserAndApprovedIsNull(user);
+    }
+
     /**
      * Принимает заявку пользователя на получение роли разработчика
      * и отправляет её на модерацию.
@@ -107,21 +111,19 @@ public class DevApplicationService {
      */
     @Transactional
     public DevApplication submit(User user, String githubUsername, String text) {
-        if (user.getRole() != User.Role.user) {
+        // Подача с сайта и из Android блокирует одну и ту же строку пользователя.
+        User applicant = userRepository.findByIdForUpdate(user.getId())
+                .orElseThrow(() -> new NotFoundException("Пользователь не найден"));
+        if (applicant.getRole() != User.Role.user) {
             throw new IllegalStateException("У вас уже есть права разработчика");
         }
 
-        // отдельный запрос на каждую заявку (N+1), но заявок у пользователя единицы
-        boolean hasPending = repo.findByUser(user).stream()
-                .map(verdictRepository::findByDevApplication)
-                .anyMatch(verdict -> verdict.isPresent() && verdict.get().getApproved() == null);
-
-        if (hasPending) {
+        if (hasPendingApplication(applicant)) {
             throw new IllegalStateException("Ваша заявка уже на рассмотрении");
         }
 
         DevApplication app = new DevApplication();
-        app.setUser(user);
+        app.setUser(applicant);
         app.setCreatedAt(Instant.now());
         app.setGithubUsername(githubUsername);
         app.setText(text);
