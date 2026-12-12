@@ -11,6 +11,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import ru.vlsu.myng.entities.User;
 import ru.vlsu.myng.repositories.UserRepository;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -91,6 +95,22 @@ class UserProfileUpdateTest {
                 () -> userService.updateProfile(user, "player", "x".repeat(UserService.BIO_MAX_LENGTH + 1), null));
 
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProfile_ShouldPreserveTheCroppedAvatar() throws Exception {
+        BufferedImage crop = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
+        crop.setRGB(256, 256, 0xFF2379AF);
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(crop, "png", png));
+        byte[] selected = png.toByteArray();
+        MockMultipartFile avatar = new MockMultipartFile("avatar", "avatar.png", "image/png", selected);
+        when(userRepository.save(user)).thenReturn(user);
+
+        User updated = userService.updateProfile(user, "player", "", avatar);
+
+        assertArrayEquals(selected, updated.getProfilePic());
+        verify(userRepository).save(user);
     }
 
     @Test
