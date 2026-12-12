@@ -66,8 +66,10 @@ public class MobileAuthService {
         }
     }
 
-    public Session login(String email, String password) {
-        User user = userRepository.findByEmail(email).orElse(null);
+    public Session login(String login, String password) {
+        User user = userRepository.findByEmail(login)
+                .or(() -> userRepository.findByUsername(login))
+                .orElse(null);
         boolean matches = passwords.matches(password, user == null ? dummyHash : user.getPasswordHash());
         if (!matches || user == null) {
             throw new LoginRejectedException();

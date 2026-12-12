@@ -109,6 +109,18 @@ class MobileAuthControllerTest {
     }
 
     @Test
+    void loginAcceptsUsername() throws Exception {
+        when(userRepository.findByUsername(user.getUsername())).thenReturn(Optional.of(user));
+
+        mvc.perform(post(AUTH + "/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"login":" %s ","password":"%s"}
+                                """.formatted(user.getUsername(), PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
+
+    @Test
     void rejectedCredentialsAndMissingTokenAreUnauthorized() throws Exception {
         mvc.perform(loginRequest("wrong-password")).andExpect(status().isUnauthorized());
         mvc.perform(get(AUTH + "/me")).andExpect(status().isUnauthorized());

@@ -1,5 +1,6 @@
 package ru.vlsu.myng.controllers.api;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -38,7 +39,7 @@ public class MobileAuthController {
 
     @PostMapping(value = "/login", consumes = MediaType.APPLICATION_JSON_VALUE)
     public MobileAuthService.Session login(@Valid @RequestBody Login request) {
-        return auth.login(request.email(), request.password());
+        return auth.login(request.login(), request.password());
     }
 
     @GetMapping("/me")
@@ -54,7 +55,7 @@ public class MobileAuthController {
     @ExceptionHandler(MobileAuthService.LoginRejectedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public Map<String, String> invalidCredentials() {
-        return Map.of("message", "Неверная почта или пароль");
+        return Map.of("message", "Неверный логин или пароль");
     }
 
     @ExceptionHandler(MobileAuthService.AccountBannedException.class)
@@ -85,16 +86,16 @@ public class MobileAuthController {
     }
 
     public record Login(
-            @NotBlank(message = "Введите почту")
-            @Email(message = "Проверьте адрес почты")
-            @Size(max = 255, message = "Адрес почты слишком длинный")
-            String email,
+            @JsonAlias("email")
+            @NotBlank(message = "Введите ник или почту")
+            @Size(max = 255, message = "Логин слишком длинный")
+            String login,
             @NotBlank(message = "Введите пароль")
             @Size(max = 1024, message = "Пароль слишком длинный")
             String password) {
 
         public Login {
-            email = email == null ? null : email.strip();
+            login = login == null ? null : login.strip();
         }
     }
 }
