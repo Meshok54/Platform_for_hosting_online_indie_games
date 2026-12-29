@@ -328,6 +328,7 @@ public class ReviewService {
      */
     @Transactional
     public Review createReview(Game game, User user, Byte rating, String text) {
+        validateReviewContent(rating, text);
         Review review = new Review();
         review.setGame(game);
         review.setUser(user);
