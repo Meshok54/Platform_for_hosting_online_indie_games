@@ -109,10 +109,11 @@ public class MobileProfileController {
     }
 
     public record OwnReview(Integer id, Integer gameId, String gameName, Byte rating, String text,
-                            Instant createdAt, boolean hidden) {
+                            Instant createdAt, boolean hidden, String base64Image) {
         static OwnReview from(Review review) {
             return new OwnReview(review.getId(), review.getGame().getId(), review.getGame().getName(),
-                    review.getRating(), review.getText(), review.getCreatedAt(), ReviewService.isHidden(review));
+                    review.getRating(), review.getText(), review.getCreatedAt(), ReviewService.isHidden(review),
+                    ImageType.toDataUri(review.getGame().getImage()));
         }
     }
 

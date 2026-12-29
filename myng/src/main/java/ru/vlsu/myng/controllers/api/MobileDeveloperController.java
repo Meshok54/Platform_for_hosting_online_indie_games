@@ -7,6 +7,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import ru.vlsu.myng.dto.GameEditRequestDTO;
+import ru.vlsu.myng.dto.PublicGameDTO;
+import ru.vlsu.myng.utils.ImageType;
 import ru.vlsu.myng.entities.Game;
 import ru.vlsu.myng.entities.GameVersion;
 import ru.vlsu.myng.repositories.GameRepository;
@@ -51,6 +53,13 @@ public class MobileDeveloperController {
                 .map(MobileDeveloperController::version).toList());
     }
 
+    @GetMapping("/{gameId}/card")
+    @Transactional(readOnly = true)
+    public PublicGameDTO card(@AuthenticationPrincipal Account account, @PathVariable Integer gameId) {
+        requireOwner(games.getGameById(gameId), account);
+        return PublicGameDTO.from(games.getGamePageData(gameId));
+    }
+
     @PutMapping("/{gameId}")
     @Transactional(rollbackFor = IOException.class)
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -89,7 +98,7 @@ public class MobileDeveloperController {
 
     private static Summary summary(Game game) {
         return new Summary(game.getId(), game.getName(), game.getTotalViews(), game.getTotalLaunches(),
-                game.getAverageRating(), game.getReviewCount());
+                game.getAverageRating(), game.getReviewCount(), ImageType.toDataUri(game.getImage()));
     }
 
     private static Version version(GameVersion version) {
@@ -99,7 +108,7 @@ public class MobileDeveloperController {
     }
 
     public record Games(List<Summary> items) {}
-    public record Summary(Integer id, String name, int views, int launches, double rating, int reviewCount) {}
+    public record Summary(Integer id, String name, int views, int launches, double rating, int reviewCount, String base64Image) {}
     public record Details(Summary game, String description, List<Version> versions) {}
     public record Version(Integer id, String name, Instant createdAt, Boolean approved) {}
     public record Metadata(String name, String description) {}

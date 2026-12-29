@@ -185,7 +185,8 @@ public class CollectionService {
         var games = collection.getGames().stream()
                 .sorted(Comparator.comparing(Game::getName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Game::getId))
-                .map(game -> new CollectionDetails.GameItem(game.getId(), game.getName()))
+                .map(game -> new CollectionDetails.GameItem(game.getId(), game.getName(),
+                        ru.vlsu.myng.utils.ImageType.toDataUri(game.getImage())))
                 .toList();
         return new CollectionDetails(collection.getId(), collection.getName(), games);
     }

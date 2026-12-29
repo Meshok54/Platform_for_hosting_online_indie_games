@@ -5,6 +5,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 /**
  * Определяет формат изображения по его содержимому (сигнатуре файла).
@@ -19,6 +20,11 @@ import java.nio.charset.StandardCharsets;
 public final class ImageType {
 
     private static final MediaType IMAGE_WEBP = MediaType.parseMediaType("image/webp");
+
+    public static String toDataUri(byte[] data) {
+        MediaType type = detect(data);
+        return type == null ? null : "data:" + type + ";base64," + Base64.getEncoder().encodeToString(data);
+    }
 
     private ImageType() {
     }
