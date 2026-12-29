@@ -72,6 +72,7 @@ public class MobileAuthConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.POST, AUTH_PATH + "/register", AUTH_PATH + "/login").permitAll()
                         .requestMatchers(PROFILE_PATH + DEVELOPER_APPLICATION_PATH).hasRole("USER")
+                        .requestMatchers(PROFILE_PATH + "/developer/**").hasRole("DEV")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(auth::authenticateToken)))
                 .build();
