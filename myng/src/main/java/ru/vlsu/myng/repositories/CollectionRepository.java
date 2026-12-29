@@ -1,6 +1,8 @@
 package ru.vlsu.myng.repositories;
 
 import ru.vlsu.myng.entities.Collection;
+import ru.vlsu.myng.entities.Game;
+import org.springframework.data.domain.Pageable;
 import ru.vlsu.myng.entities.User;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +31,14 @@ public interface CollectionRepository extends JpaRepository<Collection, Integer>
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Collection c WHERE c.id = :id")
     Optional<Collection> findByIdForUpdate(@Param("id") Integer id);
+
+    @Query("""
+            SELECT g FROM Collection c JOIN c.games g
+            WHERE c.id = :collectionId AND c.user.id = :userId
+            ORDER BY LOWER(g.name), g.id
+            """)
+    List<Game> findPreviewGames(@Param("collectionId") Integer collectionId,
+                                @Param("userId") Integer userId, Pageable pageable);
 
     boolean existsByUser_IdAndName(Integer userId, String name);
 

@@ -36,14 +36,14 @@ public class MobileCollectionController {
     @GetMapping
     public CollectionIndex list(@AuthenticationPrincipal Account account,
                                 @RequestParam(required = false) Integer gameId) {
-        List<CollectionDTO> items = gameId == null
-                ? collections.getUserCollections(account.id()).stream()
-                        .map(c -> new CollectionDTO(c.getId(), c.getName()))
-                        .toList()
-                : collections.findAllByUserGameNotIn(account.id(), gameId);
+        List<CollectionDetails> items = gameId == null
+                ? collections.getUserCollectionPreviews(account.id())
+                : collections.findAllByUserGameNotIn(account.id(), gameId).stream()
+                        .map(c -> new CollectionDetails(c.getId(), c.getName(), List.of()))
+                        .toList();
         return new CollectionIndex(items.stream()
-                .sorted(Comparator.comparing(CollectionDTO::getName, String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(CollectionDTO::getId))
+                .sorted(Comparator.comparing(CollectionDetails::name, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(CollectionDetails::id))
                 .toList());
     }
 
@@ -91,7 +91,7 @@ public class MobileCollectionController {
         collections.removeGameFromCollection(id, gameId, users.findById(account.id()));
     }
 
-    public record CollectionIndex(List<CollectionDTO> items) {}
+    public record CollectionIndex(List<CollectionDetails> items) {}
 
     public record CollectionName(
             @NotBlank(message = "Введите название коллекции")

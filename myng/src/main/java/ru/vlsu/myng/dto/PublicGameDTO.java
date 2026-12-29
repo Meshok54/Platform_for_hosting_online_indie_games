@@ -4,6 +4,7 @@ import ru.vlsu.myng.entities.Game;
 import ru.vlsu.myng.entities.Review;
 import ru.vlsu.myng.entities.Tag;
 import ru.vlsu.myng.entities.User;
+import ru.vlsu.myng.utils.ImageType;
 
 import java.time.Instant;
 import java.util.List;
@@ -38,11 +39,12 @@ public record PublicGameDTO(
     public record Developer(Integer id, String username) {
     }
 
-    public record RecentReview(Integer id, String authorUsername, Byte rating, String text, Instant createdAt) {
+    public record RecentReview(Integer id, String authorUsername, Byte rating, String text, Instant createdAt, String authorAvatar) {
         private static RecentReview from(Review review) {
             User author = review.getUser();
             return new RecentReview(review.getId(), author == null ? null : author.getUsername(),
-                    review.getRating(), review.getText(), review.getCreatedAt());
+                    review.getRating(), review.getText(), review.getCreatedAt(),
+                    author == null ? null : ImageType.toDataUri(author.getProfilePic()));
         }
     }
 }

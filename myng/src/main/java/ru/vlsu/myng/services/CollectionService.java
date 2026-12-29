@@ -2,6 +2,7 @@ package ru.vlsu.myng.services;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import ru.vlsu.myng.repositories.CollectionRepository;
 import ru.vlsu.myng.repositories.GameRepository;
 import ru.vlsu.myng.repositories.UserRepository;
 import ru.vlsu.myng.utils.NotFoundException;
+import ru.vlsu.myng.utils.ImageType;
 
 import java.util.List;
 import java.util.Comparator;
@@ -185,10 +187,22 @@ public class CollectionService {
         var games = collection.getGames().stream()
                 .sorted(Comparator.comparing(Game::getName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(Game::getId))
-                .map(game -> new CollectionDetails.GameItem(game.getId(), game.getName(),
-                        ru.vlsu.myng.utils.ImageType.toDataUri(game.getImage())))
+                .map(CollectionService::gameItem)
                 .toList();
         return new CollectionDetails(collection.getId(), collection.getName(), games);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CollectionDetails> getUserCollectionPreviews(Integer userId) {
+        return getUserCollections(userId).stream()
+                .map(collection -> new CollectionDetails(collection.getId(), collection.getName(),
+                        collectionRepository.findPreviewGames(collection.getId(), userId, PageRequest.of(0, 10))
+                                .stream().map(CollectionService::gameItem).toList()))
+                .toList();
+    }
+
+    private static CollectionDetails.GameItem gameItem(Game game) {
+        return new CollectionDetails.GameItem(game.getId(), game.getName(), ImageType.toDataUri(game.getImage()));
     }
 
     public boolean existsByName(Integer userId, String name) {
