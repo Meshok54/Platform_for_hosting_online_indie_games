@@ -410,12 +410,22 @@ public class GameService {
                 pageable.getPageSize(),
                 sort);
 
+        Integer developerId = filter.getDeveloperId();
+        String username = filter.getDeveloperUsername();
+        if (username != null && !username.isBlank()) {
+            Integer namedDeveloper = userRepository.findByUsername(username.trim()).map(User::getId).orElse(null);
+            if (namedDeveloper == null || (developerId != null && !developerId.equals(namedDeveloper))) {
+                return Page.empty(sortedPageable);
+            }
+            developerId = namedDeveloper;
+        }
+
         Page<CatalogGameDTO> page = gameRepository.findCatalogGames(
                 filter.getSearch(),
                 filter.getGenre(),
                 filter.getTags(),
                 filter.getMinRating(),
-                filter.getDeveloperId(),
+                developerId,
                 sortedPageable);
 
         page.getContent().forEach(dto -> {
@@ -428,6 +438,16 @@ public class GameService {
         });
 
         return page;
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> searchCatalogDevelopers(String query) {
+        return userRepository.searchPublishedDevelopers(query, PageRequest.of(0, 20));
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> searchCatalogTags(String query) {
+        return tagRepository.searchTags(query, PageRequest.of(0, 20));
     }
 
     /**

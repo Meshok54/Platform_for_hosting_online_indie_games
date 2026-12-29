@@ -35,6 +35,7 @@ public class PublicGameController {
             @RequestParam(required = false) Game.Genre genre,
             @RequestParam(required = false) Set<String> tags,
             @RequestParam(required = false) Integer developerId,
+            @RequestParam(required = false) String developerUsername,
             @RequestParam(required = false) Double minRating,
             @RequestParam(defaultValue = "newest") String sort,
             @RequestParam(defaultValue = "0") int page,
@@ -52,6 +53,7 @@ public class PublicGameController {
         filter.setGenre(genre);
         filter.setTags(tags == null || tags.isEmpty() ? null : tags);
         filter.setDeveloperId(developerId);
+        filter.setDeveloperUsername(developerUsername);
         filter.setMinRating(minRating);
         filter.setSort("popular".equals(sort) ? "popular_by_views" : sort);
 
@@ -60,6 +62,18 @@ public class PublicGameController {
         return new CatalogPage(result.getContent(), result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages());
     }
+
+    @GetMapping("/tags")
+    public Suggestions tags(@RequestParam(defaultValue = "") String query) {
+        return new Suggestions(gameService.searchCatalogTags(query.trim()));
+    }
+
+    @GetMapping("/developers")
+    public Suggestions developers(@RequestParam(defaultValue = "") String query) {
+        return new Suggestions(gameService.searchCatalogDevelopers(query.trim()));
+    }
+
+    public record Suggestions(List<String> items) {}
 
     @GetMapping("/{id}")
     public PublicGameDTO game(@PathVariable Integer id) {

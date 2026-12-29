@@ -10,6 +10,7 @@ public class GameFilterDTO {
     private Game.Genre genre;
     private Set<String> tags;
     private Integer developerId;
+    private String developerUsername;
     private Double minRating;
     private String sort;
 }

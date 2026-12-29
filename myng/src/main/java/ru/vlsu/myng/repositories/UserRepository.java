@@ -48,6 +48,18 @@ public interface UserRepository extends JpaRepository<User, Integer> {
      */
     Optional<User> findByUsername(String username);
 
+    @Query("""
+            SELECT u.username
+            FROM User u
+            WHERE LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%'))
+              AND EXISTS (
+                  SELECT 1 FROM GameVersion v
+                  WHERE v.game.developer = u AND v.moderationVerdict.approved = true
+              )
+            ORDER BY u.username
+            """)
+    List<String> searchPublishedDevelopers(@Param("query") String query, Pageable pageable);
+
     /**
      * Поиск пользователя по email.
      * <p>
