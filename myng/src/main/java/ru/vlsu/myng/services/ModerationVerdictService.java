@@ -142,14 +142,41 @@ public class ModerationVerdictService {
      */
     @Transactional
     public void approve(Integer moderationVerdictId, org.springframework.security.core.userdetails.User user) {
-        ModerationVerdict verdict = moderationVerdictRepository.findById(moderationVerdictId)
-                .orElseThrow(() -> new RuntimeException("Moderation verdict not found"));
+        approve(pendingVerdict(moderationVerdictId), userService.findByEmail(user.getUsername()));
+    }
 
-        if (verdict.getApproved() != null) {
-            throw new IllegalStateException("Verdict already decided");
+    @Transactional
+    public void decideDeveloperApplication(Integer id, boolean approved, String reason, String moderatorEmail) {
+        ModerationVerdict verdict = pendingVerdict(id);
+        var application = verdict.getDevApplication();
+        if (application == null) {
+            throw new IllegalArgumentException("Здесь можно вынести решение только по заявке разработчика");
         }
+        User moderator = userService.findByEmail(moderatorEmail);
+        if (approved) {
+            if (application.getUser().getRole() != User.Role.user) {
+                throw new IllegalStateException("Роль заявителя уже изменилась");
+            }
+            approve(verdict, moderator);
+        } else {
+            String trimmed = reason == null ? "" : reason.strip();
+            if (trimmed.isEmpty() || trimmed.length() > 255) {
+                throw new IllegalArgumentException("Укажите причину отклонения длиной до 255 символов");
+            }
+            reject(verdict, trimmed, moderator);
+        }
+    }
 
-        User moderator = userService.findByEmail(user.getUsername());
+    private ModerationVerdict pendingVerdict(Integer id) {
+        ModerationVerdict verdict = moderationVerdictRepository.findByIdForDecision(id)
+                .orElseThrow(() -> new NotFoundException("Запись модерации не найдена"));
+        if (verdict.getApproved() != null) {
+            throw new IllegalStateException("По заявке или объекту уже принято решение");
+        }
+        return verdict;
+    }
+
+    private void approve(ModerationVerdict verdict, User moderator) {
         User recipient = null;
         String notificationText = null;
         String gameName = null;
@@ -235,14 +262,10 @@ public class ModerationVerdictService {
     @Transactional
     public void reject(Integer moderationVerdictId, String reason,
             org.springframework.security.core.userdetails.User user) {
-        ModerationVerdict verdict = moderationVerdictRepository.findById(moderationVerdictId)
-                .orElseThrow(() -> new RuntimeException("Moderation verdict not found"));
+        reject(pendingVerdict(moderationVerdictId), reason, userService.findByEmail(user.getUsername()));
+    }
 
-        if (verdict.getApproved() != null) {
-            throw new IllegalStateException("Verdict already decided");
-        }
-
-        User moderator = userService.findByEmail(user.getUsername());
+    private void reject(ModerationVerdict verdict, String reason, User moderator) {
         User recipient = null;
         String notificationText = null;
         String gameName = null;

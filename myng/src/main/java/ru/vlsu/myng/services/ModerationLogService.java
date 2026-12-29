@@ -149,6 +149,13 @@ public class ModerationLogService {
         return verdictRepository.getModerationItems(search, type, status, createdAfter, pageable);
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public ModerationItem getModerationItem(Integer verdictId) {
+        return verdictRepository.findById(verdictId)
+                .map(this::toModerationItem)
+                .orElseThrow(() -> new ru.vlsu.myng.utils.NotFoundException("Запись модерации не найдена"));
+    }
+
     /**
      * Преобразует сущность {@link ModerationVerdict} в DTO {@link ModerationItem}.
      *
@@ -176,6 +183,7 @@ public class ModerationLogService {
      */
     private ModerationItem toModerationItem(ModerationVerdict verdict) {
         ModerationItem dto = new ModerationItem();
+        dto.setModerationVerdictId(verdict.getId());
 
         // --- MODERATOR ---
         if (verdict.getModerator() != null) {

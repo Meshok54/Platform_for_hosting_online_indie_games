@@ -1,5 +1,8 @@
 package ru.vlsu.myng.repositories;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -30,6 +33,10 @@ import java.util.Optional;
  */
 public interface ModerationVerdictRepository extends JpaRepository<ModerationVerdict, Integer>
 {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT verdict FROM ModerationVerdict verdict WHERE verdict.id = :id")
+    Optional<ModerationVerdict> findByIdForDecision(@Param("id") Integer id);
+
 
     /**
      * Возвращает список всех решений модерации, вынесенных указанным модератором.

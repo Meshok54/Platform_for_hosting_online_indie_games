@@ -77,3 +77,11 @@
 - GET `/api/v1/profile/developer/games/{gameId}` возвращает описание, статистику и версии с их статусами.
 - PUT `/api/v1/profile/developer/games/{gameId}` принимает `name` и `description`.
 - DELETE `/api/v1/profile/developer/games/{gameId}/versions/{versionId}` удаляет выбранную версию.
+
+### Очередь модерации
+
+Модератор и администратор открывают очередь из профиля. В очереди видны заявки на роль разработчика, версии игр и отзывы. В мобильном приложении можно одобрять или отклонять заявки. При отклонении указывается причина, которая входит в уведомление заявителя. Версии и отзывы доступны для просмотра.
+
+- GET `/api/v1/profile/moderation/queue?page=0` возвращает страницу ожидающих объектов.
+- GET `/api/v1/profile/moderation/queue/{id}` возвращает сведения об объекте по ID вердикта.
+- POST `/api/v1/profile/moderation/queue/{id}/decision` принимает `approved` и `reason` для решения по заявке разработчика.
