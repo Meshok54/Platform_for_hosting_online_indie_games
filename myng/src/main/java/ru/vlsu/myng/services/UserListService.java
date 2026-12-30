@@ -137,7 +137,7 @@ public class UserListService {
      */
     @Transactional
     public void banUser(Integer userId, String reason, Integer durationHours, User moderator) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Пользователь не найден"));
 
         if (user.getId().equals(moderator.getId())) {
@@ -203,7 +203,7 @@ public class UserListService {
      */
     @Transactional
     public void unbanUser(Integer userId) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Пользователь не найден"));
 
         Instant now = Instant.now();
@@ -217,7 +217,7 @@ public class UserListService {
         List<Ban> userBans = banRepository.findByUser(user);
 
         userBans.stream()
-                .filter(ban -> ban.getEndTime().isAfter(now))
+                .filter(ban -> ban.getStartTime().isBefore(now) && ban.getEndTime().isAfter(now))
                 .findFirst()
                 .ifPresent(ban -> {
                     ban.setEndTime(now);
@@ -249,7 +249,7 @@ public class UserListService {
      */
     @Transactional
     public void changeUserRole(Integer userId, User.Role newRole, User admin) {
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Пользователь не найден"));
 
         if (user.getId().equals(admin.getId())) {

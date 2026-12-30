@@ -85,3 +85,14 @@
 - GET `/api/v1/profile/moderation/queue?page=0` возвращает страницу ожидающих объектов.
 - GET `/api/v1/profile/moderation/queue/{id}` возвращает сведения об объекте по ID вердикта.
 - POST `/api/v1/profile/moderation/queue/{id}/decision` принимает `approved` и `reason` для решения по заявке разработчика.
+
+### Пользователи
+
+Администратор открывает список пользователей из профиля. Доступны поиск по нику и почте, фильтры по роли и статусу блокировки, временная и бессрочная блокировка, разблокировка, предупреждение и смена роли.
+
+- GET `/api/v1/profile/admin/users` поддерживает параметры `search`, `role`, `status` и `page`.
+- GET `/api/v1/profile/admin/users/{id}` возвращает роль и текущий статус пользователя.
+- POST `/api/v1/profile/admin/users/{id}/ban` принимает `reason` и необязательный срок `durationHours`. Без срока блокировка бессрочная.
+- POST `/api/v1/profile/admin/users/{id}/unban` снимает активную блокировку.
+- POST `/api/v1/profile/admin/users/{id}/warning` принимает `reason`.
+- PUT `/api/v1/profile/admin/users/{id}/role` принимает `role`.

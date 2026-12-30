@@ -74,6 +74,7 @@ public class MobileAuthConfig {
                         .requestMatchers(PROFILE_PATH + DEVELOPER_APPLICATION_PATH).hasRole("USER")
                         .requestMatchers(PROFILE_PATH + "/developer/**").hasRole("DEV")
                         .requestMatchers(PROFILE_PATH + "/moderation/**").hasAnyRole("MOD", "ADMIN")
+                        .requestMatchers(PROFILE_PATH + "/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(auth::authenticateToken)))
                 .build();
